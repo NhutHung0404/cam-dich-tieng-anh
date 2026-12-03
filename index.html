@@ -359,29 +359,40 @@
       white-space: pre-wrap;
     }
 
-    /* Vocab Items */
+    /* Vocab Items (Cấu trúc thẻ từ vựng tách dòng & màu cấp độ riêng) */
     .vocab-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
     .vocab-item {
       background: #0b0f17;
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
     }
-    .vocab-top {
+    .vocab-header {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
+      gap: 10px;
+    }
+    .vocab-head-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .word-line {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
       gap: 8px;
     }
     .word-title {
-      font-size: 16px;
+      font-size: 16.5px;
       font-weight: 800;
       color: #ffffff;
     }
@@ -389,18 +400,57 @@
       color: #6ee7b7;
       font-family: "Lucida Sans Unicode", "Arial Unicode MS", sans-serif;
       font-size: 13.5px;
-      margin-left: 6px;
     }
-    .cefr-tag {
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.35);
+    .pos-line {
+      font-size: 12.5px;
+      color: #94a3b8;
+      font-style: italic;
+    }
+    .cefr-row {
+      display: flex;
+      align-items: center;
+    }
+    .cefr-badge {
+      display: inline-block;
       font-size: 11px;
-      font-weight: 700;
-      padding: 1px 6px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      padding: 2px 8px;
       border-radius: 6px;
-      margin-left: 6px;
+      border: 1px solid transparent;
     }
+    /* Màu sắc riêng cho từng cấp độ CEFR */
+    .cefr-a1, .cefr-a2 {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+    .cefr-b1 {
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+    .cefr-b2 {
+      background: rgba(167, 139, 250, 0.18);
+      color: #c4b5fd;
+      border-color: rgba(167, 139, 250, 0.45);
+    }
+    .cefr-c1 {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+    .cefr-c2 {
+      background: rgba(244, 63, 94, 0.18);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+    .cefr-default {
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
     .vocab-actions {
       display: flex;
       gap: 6px;
@@ -411,7 +461,7 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 5px 9px;
+      padding: 6px 10px;
       font-size: 13px;
       cursor: pointer;
     }
@@ -422,13 +472,18 @@
       font-weight: 700;
     }
     .meaning {
-      font-size: 14px;
+      font-size: 14.5px;
       color: #e2e8f0;
+      line-height: 1.45;
+      margin-top: 2px;
     }
     .example {
       font-size: 13px;
       color: var(--muted);
       font-style: italic;
+      line-height: 1.45;
+      padding-left: 8px;
+      border-left: 2px solid var(--border);
     }
 
     /* Modals */
@@ -783,453 +838,4 @@
       const reader = new FileReader();
       reader.onload = (ev) => {
         showStaticDataUrl(ev.target.result);
-        document.getElementById('freezeBtn').textContent = '📷 Về Camera';
-        setCropMode(true);
-      };
-      reader.readAsDataURL(file);
-      e.target.value = '';
-    });
-
-    let pointers = new Map();
-    let lastPanX = 0, lastPanY = 0;
-    let initialPinchDist = 0;
-    let initialPinchScale = 1;
-
-    panLayer.addEventListener('pointerdown', (e) => {
-      if (!isStaticMode) return;
-      panLayer.setPointerCapture(e.pointerId);
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 1) {
-        lastPanX = e.clientX;
-        lastPanY = e.clientY;
-      } else if (pointers.size === 2) {
-        const pts = Array.from(pointers.values());
-        initialPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-        initialPinchScale = imgScale;
-      }
-    });
-
-    panLayer.addEventListener('pointermove', (e) => {
-      if (!pointers.has(e.pointerId)) return;
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 1) {
-        imgX += e.clientX - lastPanX;
-        imgY += e.clientY - lastPanY;
-        lastPanX = e.clientX;
-        lastPanY = e.clientY;
-        applyImageTransform();
-      } else if (pointers.size === 2) {
-        const pts = Array.from(pointers.values());
-        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-        if (initialPinchDist > 0) {
-          imgScale = Math.min(4, Math.max(0.5, initialPinchScale * (dist / initialPinchDist)));
-          applyImageTransform();
-        }
-      }
-    });
-
-    function clearPointer(e) {
-      pointers.delete(e.pointerId);
-      if (pointers.size === 1) {
-        const rem = Array.from(pointers.values())[0];
-        lastPanX = rem.x;
-        lastPanY = rem.y;
-      }
-    }
-    panLayer.addEventListener('pointerup', clearPointer);
-    panLayer.addEventListener('pointercancel', clearPointer);
-
-    document.getElementById('zoomInBtn').addEventListener('click', () => {
-      imgScale = Math.min(4, +(imgScale + 0.25).toFixed(2));
-      applyImageTransform();
-    });
-    document.getElementById('zoomOutBtn').addEventListener('click', () => {
-      imgScale = Math.max(0.5, +(imgScale - 0.25).toFixed(2));
-      applyImageTransform();
-    });
-    document.getElementById('zoomResetBtn').addEventListener('click', () => {
-      imgScale = 1; imgX = 0; imgY = 0;
-      applyImageTransform();
-    });
-
-    function renderCropBox() {
-      const rect = stageEl.getBoundingClientRect();
-      cropBox.style.left = (crop.x * rect.width) + 'px';
-      cropBox.style.top = (crop.y * rect.height) + 'px';
-      cropBox.style.width = (crop.w * rect.width) + 'px';
-      cropBox.style.height = (crop.h * rect.height) + 'px';
-    }
-
-    function setCropMode(enabled) {
-      isCropMode = enabled;
-      cropLayer.classList.toggle('active', enabled);
-      document.getElementById('modeFullBtn').classList.toggle('active-toggle', !enabled);
-      document.getElementById('modeCropBtn').classList.toggle('active-toggle', enabled);
-      if (enabled) renderCropBox();
-    }
-
-    document.getElementById('modeFullBtn').addEventListener('click', () => setCropMode(false));
-    document.getElementById('modeCropBtn').addEventListener('click', () => setCropMode(true));
-    window.addEventListener('resize', () => { if (isCropMode) renderCropBox(); });
-
-    let dragAction = null;
-    let dragStart = { x: 0, y: 0, crop: null };
-
-    cropBox.addEventListener('pointerdown', (e) => {
-      e.stopPropagation();
-      cropBox.setPointerCapture(e.pointerId);
-      const dir = e.target.dataset.dir || 'move';
-      dragAction = dir;
-      dragStart = { x: e.clientX, y: e.clientY, crop: { ...crop } };
-    });
-
-    cropBox.addEventListener('pointermove', (e) => {
-      if (!dragAction) return;
-      const rect = stageEl.getBoundingClientRect();
-      const dx = (e.clientX - dragStart.x) / rect.width;
-      const dy = (e.clientY - dragStart.y) / rect.height;
-      const c = { ...dragStart.crop };
-      const minSize = 0.08;
-
-      if (dragAction === 'move') {
-        c.x = Math.min(1 - c.w, Math.max(0, c.x + dx));
-        c.y = Math.min(1 - c.h, Math.max(0, c.y + dy));
-      } else {
-        if (dragAction.includes('e')) c.w = Math.min(1 - c.x, Math.max(minSize, c.w + dx));
-        if (dragAction.includes('s')) c.h = Math.min(1 - c.y, Math.max(minSize, c.h + dy));
-        if (dragAction.includes('w')) {
-          const newX = Math.min(c.x + c.w - minSize, Math.max(0, c.x + dx));
-          c.w += c.x - newX;
-          c.x = newX;
-        }
-        if (dragAction.includes('n')) {
-          const newY = Math.min(c.y + c.h - minSize, Math.max(0, c.y + dy));
-          c.h += c.y - newY;
-          c.y = newY;
-        }
-      }
-      crop = c;
-      renderCropBox();
-    });
-
-    cropBox.addEventListener('pointerup', () => { dragAction = null; });
-    cropBox.addEventListener('pointercancel', () => { dragAction = null; });
-
-    function captureBase64Image() {
-      const stageRect = stageEl.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1.5, 2);
-      const fullCanvas = document.createElement('canvas');
-      fullCanvas.width = Math.round(stageRect.width * dpr);
-      fullCanvas.height = Math.round(stageRect.height * dpr);
-      const ctx = fullCanvas.getContext('2d');
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, fullCanvas.width, fullCanvas.height);
-
-      if (!isStaticMode && videoEl.videoWidth) {
-        const vw = videoEl.videoWidth, vh = videoEl.videoHeight;
-        const scale = Math.max(fullCanvas.width / vw, fullCanvas.height / vh);
-        const dw = vw * scale, dh = vh * scale;
-        const dx = (fullCanvas.width - dw) / 2;
-        const dy = (fullCanvas.height - dh) / 2;
-        ctx.drawImage(videoEl, dx, dy, dw, dh);
-      } else if (isStaticMode && staticImg.naturalWidth) {
-        const iw = staticImg.naturalWidth, ih = staticImg.naturalHeight;
-        const baseScale = Math.min(stageRect.width / iw, stageRect.height / ih);
-        const drawW = iw * baseScale * imgScale * dpr;
-        const drawH = ih * baseScale * imgScale * dpr;
-        const centerX = (stageRect.width / 2 + imgX) * dpr;
-        const centerY = (stageRect.height / 2 + imgY) * dpr;
-        ctx.drawImage(staticImg, centerX - drawW / 2, centerY - drawH / 2, drawW, drawH);
-      } else {
-        return null;
-      }
-
-      if (!isCropMode) {
-        return fullCanvas.toDataURL('image/jpeg', 0.88).split(',')[1];
-      }
-
-      const sx = Math.round(crop.x * fullCanvas.width);
-      const sy = Math.round(crop.y * fullCanvas.height);
-      const sw = Math.max(20, Math.round(crop.w * fullCanvas.width));
-      const sh = Math.max(20, Math.round(crop.h * fullCanvas.height));
-
-      const cropCanvas = document.createElement('canvas');
-      cropCanvas.width = sw;
-      cropCanvas.height = sh;
-      cropCanvas.getContext('2d').drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
-      return cropCanvas.toDataURL('image/jpeg', 0.9).split(',')[1];
-    }
-
-    async function analyzeContent({ base64Image = null, rawText = '' }) {
-      if (!geminiApiKey) {
-        document.getElementById('keyModal').classList.add('open');
-        statusBar.textContent = '⚠️ Vui lòng nhập Gemini API Key để bắt đầu dịch.';
-        return;
-      }
-      if (isBusy) return;
-      isBusy = true;
-      const level = document.getElementById('cefrLevel').value;
-
-      const systemPrompt = `Bạn là trợ lý học tiếng Anh chuyên sâu theo chuẩn CEFR.
-Nhiệm vụ:
-1. Đọc chính xác toàn bộ văn bản tiếng Anh từ ảnh (hoặc văn bản được cung cấp). Nếu là đề trắc nghiệm, giữ nguyên câu hỏi và các đáp án A, B, C, D.
-2. Dịch sang tiếng Việt tự nhiên, sát ngữ cảnh.
-3. Lọc từ vựng theo chuẩn CEFR: BỎ GIỚI HẠN số lượng 5-10 từ. Hãy trích xuất TẤT CẢ các từ đơn, cụm động từ (phrasal verbs), cụm từ cố định (collocations) và thành ngữ (idioms) có trình độ từ ${level} trở lên xuất hiện trong văn bản để người học không bị sót bất kỳ từ khó nào.
-4. Trả về đúng định dạng JSON:
-{
-  "english_text": "toàn bộ văn bản tiếng Anh đọc được",
-  "vietnamese_translation": "bản dịch tiếng Việt mượt mà",
-  "vocabulary": [
-    {
-      "word": "từ / cụm từ gốc",
-      "pos": "loại từ (n, v, adj, adv, phr.v, idiom...)",
-      "cefr": "B1 / B2 / C1 / C2",
-      "ipa": "/phiên âm IPA giọng Mỹ/",
-      "meaning_vi": "nghĩa tiếng Việt sát ngữ cảnh",
-      "example": "1 câu ví dụ tiếng Anh ngắn gọn"
-    }
-  ]
-}`;
-
-      const parts = [{ text: systemPrompt }];
-      if (base64Image) {
-        parts.push({ inline_data: { mime_type: 'image/jpeg', data: base64Image } });
-      } else {
-        parts.push({ text: 'Văn bản cần xử lý:\n' + rawText });
-      }
-
-      const models = [
-        'gemini-2.5-flash-lite',
-        'gemini-flash-lite-latest',
-        'gemini-flash-latest'
-      ];
-
-      let lastError = null;
-      let success = false;
-
-      for (const modelName of models) {
-        try {
-          statusBar.textContent = `⏳ Đang xử lý (${modelName})...`;
-          const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ parts }],
-                generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
-              })
-            }
-          );
-
-          const data = await res.json();
-          if (!res.ok) {
-            throw new Error(data.error?.message || `HTTP ${res.status}`);
-          }
-
-          const jsonStr = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-          const parsed = JSON.parse(jsonStr);
-          renderResults(parsed);
-          statusBar.textContent = '✅ Hoàn tất!';
-          success = true;
-          break;
-        } catch (err) {
-          console.warn(`Model ${modelName} lỗi:`, err.message);
-          lastError = err;
-        }
-      }
-
-      if (!success) {
-        statusBar.textContent = '❌ Lỗi: ' + (lastError?.message || 'Không thể kết nối AI');
-      }
-      isBusy = false;
-    }
-
-    function renderResults(data) {
-      const resultsArea = document.getElementById('resultsArea');
-      resultsArea.style.display = 'flex';
-      document.getElementById('originalTextOut').textContent = data.english_text || '(Không nhận diện được chữ tiếng Anh)';
-      document.getElementById('translatedTextOut').textContent = data.vietnamese_translation || '';
-
-      const list = Array.isArray(data.vocabulary) ? data.vocabulary : [];
-      document.getElementById('vocabTotal').textContent = list.length;
-      const container = document.getElementById('vocabListOut');
-      container.innerHTML = '';
-
-      list.forEach(item => {
-        const isSaved = savedVocab.some(s => s.word.toLowerCase() === (item.word || '').toLowerCase());
-        const card = document.createElement('div');
-        card.className = 'vocab-item';
-        card.innerHTML = `
-          <div class="vocab-top">
-            <div>
-              <span class="word-title">${escapeHtml(item.word)}</span>
-              <span class="ipa">${escapeHtml(item.ipa || '')}</span>
-              <span class="cefr-tag">${escapeHtml(item.cefr || '')} • ${escapeHtml(item.pos || '')}</span>
-            </div>
-            <div class="vocab-actions">
-              <button class="mini-btn speak-btn" title="Phát âm tiếng Anh">🔊</button>
-              <button class="mini-btn save-btn ${isSaved ? 'saved' : ''}">${isSaved ? '✓ Đã lưu' : '+ Lưu'}</button>
-            </div>
-          </div>
-          <div class="meaning">${escapeHtml(item.meaning_vi || '')}</div>
-          <div class="example">"${escapeHtml(item.example || '')}"</div>
-        `;
-        card.querySelector('.speak-btn').addEventListener('click', () => speakEnglish(item.word));
-        card.querySelector('.save-btn').addEventListener('click', (e) => toggleSaveWord(item, e.currentTarget));
-        container.appendChild(card);
-      });
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
-
-    function updateSavedBadge() {
-      document.getElementById('savedCount').textContent = savedVocab.length;
-      localStorage.setItem(STORAGE_KEY_VOCAB, JSON.stringify(savedVocab));
-    }
-    updateSavedBadge();
-
-    function toggleSaveWord(item, btn) {
-      const idx = savedVocab.findIndex(s => s.word.toLowerCase() === item.word.toLowerCase());
-      if (idx >= 0) {
-        savedVocab.splice(idx, 1);
-        btn.classList.remove('saved');
-        btn.textContent = '+ Lưu';
-      } else {
-        savedVocab.unshift(item);
-        btn.classList.add('saved');
-        btn.textContent = '✓ Đã lưu';
-      }
-      updateSavedBadge();
-    }
-
-    function renderNotebookModal() {
-      const out = document.getElementById('savedListOut');
-      out.innerHTML = '';
-      if (!savedVocab.length) {
-        out.innerHTML = '<p style="color:var(--muted); text-align:center;">Chưa có từ vựng nào được lưu.</p>';
-        return;
-      }
-      savedVocab.forEach((item, index) => {
-        const div = document.createElement('div');
-        div.className = 'vocab-item';
-        div.innerHTML = `
-          <div class="vocab-top">
-            <div>
-              <span class="word-title">${escapeHtml(item.word)}</span>
-              <span class="ipa">${escapeHtml(item.ipa || '')}</span>
-            </div>
-            <div class="vocab-actions">
-              <button class="mini-btn spk">🔊</button>
-              <button class="mini-btn del">🗑️</button>
-            </div>
-          </div>
-          <div class="meaning">${escapeHtml(item.meaning_vi || '')}</div>
-        `;
-        div.querySelector('.spk').addEventListener('click', () => speakEnglish(item.word));
-        div.querySelector('.del').addEventListener('click', () => {
-          savedVocab.splice(index, 1);
-          updateSavedBadge();
-          renderNotebookModal();
-        });
-        out.appendChild(div);
-      });
-    }
-
-    document.getElementById('translateCamBtn').addEventListener('click', () => {
-      const b64 = captureBase64Image();
-      if (!b64) {
-        statusBar.textContent = '⚠️ Chưa có hình ảnh từ camera hoặc thư viện.';
-        return;
-      }
-      analyzeContent({ base64Image: b64 });
-    });
-
-    document.getElementById('translateTextBtn').addEventListener('click', () => {
-      const txt = document.getElementById('manualText').value.trim();
-      if (!txt) return;
-      analyzeContent({ rawText: txt });
-    });
-
-    document.getElementById('speakFullEnBtn').addEventListener('click', () => {
-      speakEnglish(document.getElementById('originalTextOut').textContent);
-    });
-
-    function stopLiveScan() {
-      isLiveScanning = false;
-      clearInterval(liveTimer);
-      const btn = document.getElementById('liveScanBtn');
-      btn.classList.remove('live-on');
-      btn.textContent = '⚪ Quét Live';
-    }
-
-    document.getElementById('liveScanBtn').addEventListener('click', () => {
-      if (isLiveScanning) {
-        stopLiveScan();
-        return;
-      }
-      if (isStaticMode) startCamera();
-      isLiveScanning = true;
-      const btn = document.getElementById('liveScanBtn');
-      btn.classList.add('live-on');
-      btn.textContent = '🔴 Đang Live';
-      liveTimer = setInterval(() => {
-        if (!isBusy && !isStaticMode) {
-          const b64 = captureBase64Image();
-          if (b64) analyzeContent({ base64Image: b64 });
-        }
-      }, 4500);
-    });
-
-    function switchTab(tab) {
-      const isCam = tab === 'camera';
-      document.getElementById('tabCamera').classList.toggle('active', isCam);
-      document.getElementById('tabText').classList.toggle('active', !isCam);
-      document.getElementById('cameraPanel').style.display = isCam ? 'flex' : 'none';
-      document.getElementById('textPanel').style.display = isCam ? 'none' : 'flex';
-      if (!isCam) stopLiveScan();
-    }
-    document.getElementById('tabCamera').addEventListener('click', () => switchTab('camera'));
-    document.getElementById('tabText').addEventListener('click', () => switchTab('text'));
-
-    document.getElementById('openKeyModal').addEventListener('click', () => {
-      document.getElementById('apiKeyInput').value = geminiApiKey;
-      document.getElementById('keyModal').classList.add('open');
-    });
-    document.getElementById('closeKeyModal').addEventListener('click', () => {
-      document.getElementById('keyModal').classList.remove('open');
-    });
-    document.getElementById('saveKeyBtn').addEventListener('click', () => {
-      geminiApiKey = document.getElementById('apiKeyInput').value.trim();
-      localStorage.setItem(STORAGE_KEY_API, geminiApiKey);
-      updateKeyStatusUI();
-      document.getElementById('keyModal').classList.remove('open');
-      statusBar.textContent = '✅ Đã lưu API Key.';
-    });
-
-    document.getElementById('openNotebookBtn').addEventListener('click', () => {
-      renderNotebookModal();
-      document.getElementById('notebookModal').classList.add('open');
-    });
-    document.getElementById('closeNotebookBtn').addEventListener('click', () => {
-      document.getElementById('notebookModal').classList.remove('open');
-    });
-    document.getElementById('copyAnkiBtn').addEventListener('click', async () => {
-      const lines = savedVocab.map(w => `${w.word} ${w.ipa || ''}\t${w.meaning_vi} — ${w.example || ''}`).join('\n');
-      if (!lines) return;
-      await navigator.clipboard.writeText(lines);
-      alert('Đã chép danh sách từ vựng chuẩn định dạng nhập vào Anki!');
-    });
-    document.getElementById('clearSavedBtn').addEventListener('click', () => {
-      if (!confirm('Xóa toàn bộ sổ từ đã lưu?')) return;
-      savedVocab = [];
-      updateSavedBadge();
-      renderNotebookModal();
-    });
-
-    startCamera();
-  </script>
-</body>
-</html>
+        document.getElement
