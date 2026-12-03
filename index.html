@@ -978,71 +978,52 @@
     }
 
     // ====== GEMINI API CALL ======
-    async function analyzeContent({ base64Image = null, rawText = '' }) {
-      if (!geminiApiKey) {
-        document.getElementById('keyModal').classList.add('open');
-        statusBar.textContent = '⚠️ Vui lòng nhập Gemini API Key để bắt đầu dịch.';
-        return;
-      }
-      if (isBusy) return;
-      isBusy = true;
-      const level = document.getElementById('cefrLevel').value;
-      statusBar.textContent = '⏳ Đang trích xuất văn bản, dịch & lọc từ vựng ' + level + '+...';
+    // Danh sách model ưu tiên từ thông minh nhất đến ổn định/ít quá tải nhất
+      const models = [
+        'gemini-flash-latest',
+        'gemini-2.5-flash-lite',
+        'gemini-flash-lite-latest'
+      ];
 
-      const systemPrompt = `Bạn là trợ lý học tiếng Anh chuyên sâu theo chuẩn CEFR.
-Nhiệm vụ:
-1. Đọc chính xác toàn bộ văn bản tiếng Anh từ ảnh (hoặc văn bản được cung cấp). Nếu là đề trắc nghiệm, giữ nguyên câu hỏi và các đáp án A, B, C, D.
-2. Dịch sang tiếng Việt tự nhiên, sát ngữ cảnh.
-3. Lọc từ vựng theo chuẩn CEFR: BỎ GIỚI HẠN số lượng 5-10 từ. Hãy trích xuất TẤT CẢ các từ đơn, cụm động từ (phrasal verbs), cụm từ cố định (collocations) và thành ngữ (idioms) có trình độ từ ${level} trở lên xuất hiện trong văn bản để người học không bị sót bất kỳ từ khó nào.
-4. Trả về đúng định dạng JSON:
-{
-  "english_text": "toàn bộ văn bản tiếng Anh đọc được",
-  "vietnamese_translation": "bản dịch tiếng Việt mượt mà",
-  "vocabulary": [
-    {
-      "word": "từ / cụm từ gốc",
-      "pos": "loại từ (n, v, adj, adv, phr.v, idiom...)",
-      "cefr": "B1 / B2 / C1 / C2",
-      "ipa": "/phiên âm IPA giọng Mỹ/",
-      "meaning_vi": "nghĩa tiếng Việt sát ngữ cảnh",
-      "example": "1 câu ví dụ tiếng Anh ngắn gọn"
-    }
-  ]
-}`;
+      let lastError = null;
+      let success = false;
 
-      const parts = [{ text: systemPrompt }];
-      if (base64Image) {
-        parts.push({ inline_data: { mime_type: 'image/jpeg', data: base64Image } });
-      } else {
-        parts.push({ text: 'Văn bản cần xử lý:\n' + rawText });
-      }
+      for (const modelName of models) {
+        try {
+          statusBar.textContent = `⏳ Đang xử lý (${modelName})...`;
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts }],
+                generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+              })
+            }
+          );
 
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts }],
-              generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
-            })
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.error?.message || `HTTP ${res.status}`);
           }
-        );
 
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || 'Lỗi kết nối Gemini API');
-
-        const jsonStr = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-        const parsed = JSON.parse(jsonStr);
-        renderResults(parsed);
-        statusBar.textContent = '✅ Hoàn tất!';
-      } catch (err) {
-        statusBar.textContent = '❌ Lỗi: ' + err.message;
-      } finally {
-        isBusy = false;
+          const jsonStr = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+          const parsed = JSON.parse(jsonStr);
+          renderResults(parsed);
+          statusBar.textContent = '✅ Hoàn tất!';
+          success = true;
+          break; // Thành công thì dừng vòng lặp ngay
+        } catch (err) {
+          console.warn(`Model ${modelName} lỗi, đang thử model dự phòng:`, err.message);
+          lastError = err;
+        }
       }
-    }
+
+      if (!success) {
+        statusBar.textContent = '❌ Tất cả server đều bận: ' + (lastError?.message || 'Vui lòng thử lại sau vài giây');
+      }
+      isBusy = false;
 
     function renderResults(data) {
       const resultsArea = document.getElementById('resultsArea');
