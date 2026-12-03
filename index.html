@@ -359,7 +359,7 @@
       white-space: pre-wrap;
     }
 
-    /* Vocab Items (Cấu trúc thẻ từ vựng tách dòng & màu cấp độ riêng) */
+    /* Vocab Items */
     .vocab-list {
       display: flex;
       flex-direction: column;
@@ -419,7 +419,6 @@
       border-radius: 6px;
       border: 1px solid transparent;
     }
-    /* Màu sắc riêng cho từng cấp độ CEFR */
     .cefr-a1, .cefr-a2 {
       background: rgba(16, 185, 129, 0.16);
       color: #34d399;
@@ -477,13 +476,52 @@
       line-height: 1.45;
       margin-top: 2px;
     }
+
+    /* Synonyms Row */
+    .synonyms-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .syn-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .syn-chip {
+      background: rgba(56, 189, 248, 0.1);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .syn-chip:active {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    /* Example & Vietnamese Translation */
+    .example-box {
+      padding-left: 9px;
+      border-left: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 2px;
+    }
     .example {
       font-size: 13px;
-      color: var(--muted);
+      color: #cbd5e1;
       font-style: italic;
       line-height: 1.45;
-      padding-left: 8px;
-      border-left: 2px solid var(--border);
+    }
+    .example-vi {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.4;
     }
 
     /* Modals */
@@ -1041,7 +1079,9 @@ Nhiệm vụ:
       "cefr": "B1 / B2 / C1 / C2",
       "ipa": "/phiên âm IPA giọng Mỹ/",
       "meaning_vi": "nghĩa tiếng Việt sát ngữ cảnh",
-      "example": "1 câu ví dụ tiếng Anh ngắn gọn"
+      "synonyms": ["từ đồng nghĩa 1", "từ đồng nghĩa 2"],
+      "example": "1 câu ví dụ tiếng Anh ngắn gọn",
+      "example_vi": "bản dịch tiếng Việt của câu ví dụ trên"
     }
   ]
 }`;
@@ -1126,6 +1166,7 @@ Nhiệm vụ:
         const isSaved = savedVocab.some(s => s.word.toLowerCase() === (item.word || '').toLowerCase());
         const cefrText = (item.cefr || 'B1+').toUpperCase();
         const cefrClass = getCefrClass(cefrText);
+        const syns = Array.isArray(item.synonyms) ? item.synonyms.filter(Boolean) : [];
 
         const card = document.createElement('div');
         card.className = 'vocab-item';
@@ -1147,10 +1188,24 @@ Nhiệm vụ:
             </div>
           </div>
           <div class="meaning">${escapeHtml(item.meaning_vi || '')}</div>
-          <div class="example">"${escapeHtml(item.example || '')}"</div>
+          ${syns.length ? `
+            <div class="synonyms-row">
+              <span class="syn-label">≈ Đồng nghĩa:</span>
+              ${syns.map(s => `<span class="syn-chip" data-word="${escapeHtml(s)}" title="Bấm để nghe phát âm">${escapeHtml(s)}</span>`).join('')}
+            </div>
+          ` : ''}
+          ${item.example ? `
+            <div class="example-box">
+              <div class="example">"${escapeHtml(item.example)}"</div>
+              ${item.example_vi ? `<div class="example-vi">→ ${escapeHtml(item.example_vi)}</div>` : ''}
+            </div>
+          ` : ''}
         `;
         card.querySelector('.speak-btn').addEventListener('click', () => speakEnglish(item.word));
         card.querySelector('.save-btn').addEventListener('click', (e) => toggleSaveWord(item, e.currentTarget));
+        card.querySelectorAll('.syn-chip').forEach(chip => {
+          chip.addEventListener('click', () => speakEnglish(chip.dataset.word));
+        });
         container.appendChild(card);
       });
     }
@@ -1189,6 +1244,7 @@ Nhiệm vụ:
       savedVocab.forEach((item, index) => {
         const cefrText = (item.cefr || '').toUpperCase();
         const cefrClass = getCefrClass(cefrText);
+        const syns = Array.isArray(item.synonyms) ? item.synonyms.filter(Boolean) : [];
         const div = document.createElement('div');
         div.className = 'vocab-item';
         div.innerHTML = `
@@ -1207,6 +1263,13 @@ Nhiệm vụ:
             </div>
           </div>
           <div class="meaning">${escapeHtml(item.meaning_vi || '')}</div>
+          ${syns.length ? `<div class="synonyms-row"><span class="syn-label">≈ Đồng nghĩa:</span> ${syns.map(s => `<span class="syn-chip">${escapeHtml(s)}</span>`).join('')}</div>` : ''}
+          ${item.example ? `
+            <div class="example-box">
+              <div class="example">"${escapeHtml(item.example)}"</div>
+              ${item.example_vi ? `<div class="example-vi">→ ${escapeHtml(item.example_vi)}</div>` : ''}
+            </div>
+          ` : ''}
         `;
         div.querySelector('.spk').addEventListener('click', () => speakEnglish(item.word));
         div.querySelector('.del').addEventListener('click', () => {
@@ -1297,10 +1360,14 @@ Nhiệm vụ:
       document.getElementById('notebookModal').classList.remove('open');
     });
     document.getElementById('copyAnkiBtn').addEventListener('click', async () => {
-      const lines = savedVocab.map(w => `${w.word} ${w.ipa || ''}\t${w.meaning_vi} — ${w.example || ''}`).join('\n');
+      const lines = savedVocab.map(w => {
+        const synPart = Array.isArray(w.synonyms) && w.synonyms.length ? ` [Syn: ${w.synonyms.join(', ')}]` : '';
+        const exPart = w.example ? ` — ${w.example}${w.example_vi ? ` (${w.example_vi})` : ''}` : '';
+        return `${w.word} ${w.ipa || ''}\t${w.meaning_vi}${synPart}${exPart}`;
+      }).join('\n');
       if (!lines) return;
       await navigator.clipboard.writeText(lines);
-      alert('Đã chép danh sách từ vựng chuẩn định dạng nhập vào Anki!');
+      alert('Đã chép danh sách từ vựng (kèm từ đồng nghĩa & dịch ví dụ) chuẩn định dạng nhập vào Anki!');
     });
     document.getElementById('clearSavedBtn').addEventListener('click', () => {
       if (!confirm('Xóa toàn bộ sổ từ đã lưu?')) return;
